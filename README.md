@@ -1,42 +1,42 @@
-# Riccio
+# Hedgehog
 
-Giochino a piattaforme per provare Godot.
+A small platformer made to try out Godot.
 
-**[Gioca nel browser](https://cedoor.github.io/godot-platformer/)**
+**[Play in the browser](https://cedoor.github.io/godot-platformer/)**
 
-Un riccio corre, salta, raccoglie ghiande, schiaccia le lumache e arriva alla bandiera.
+A hedgehog runs, jumps, collects acorns, squashes snails and reaches the flag.
 
-## Giocare
+## Play
 
-Apri `project.godot` con Godot 4.8 e premi **F5**.
+Open `project.godot` with Godot 4.8 and press **F5**.
 
-- Frecce o A/D per muoversi, spazio, freccia su o W per saltare. Un salto breve premendo poco.
-- Funziona anche con un controller. Sul telefono compaiono i tasti sullo schermo.
+- Arrow keys or A/D to move; space, up arrow or W to jump. Tap for a shorter jump.
+- Controllers work too. Touch devices get on-screen buttons.
 
-## Cambiare qualcosa
+## Change things
 
-- **Livello:** `livelli/livello1.txt`, una lettera per mattonella. La legenda è in cima a `script/gioco.gd`.
-- **Velocità e salto:** apri `scene/riccio.tscn`, seleziona Riccio, pannello Ispettore.
-- **Disegni:** li crea il codice. Cambia `strumenti/disegni.gd`, poi:
-
-```
-godot --headless --script res://strumenti/disegni.gd
-```
-
-## Prova automatica
-
-Controlla salto, blocchi, lumache e cadute, poi gioca il livello da sola fino alla bandiera. Dopo aver aperto il progetto almeno una volta:
+- **Level:** `levels/level1.txt`, one letter per tile. The legend is at the top of `scripts/game.gd`.
+- **Speed and jump:** open `scenes/hedgehog.tscn`, select Hedgehog and look at the Inspector.
+- **Art:** it is made in code. Edit `tools/make_art.gd`, then run:
 
 ```
-godot --headless --fixed-fps 60 --script res://prove/prova_gioco.gd
+godot --headless --script res://tools/make_art.gd
 ```
 
-## Versione web
+## Test
+
+Checks jumping, blocks, snails and falls, then plays the level by itself up to the flag. Open the project at least once first, then run:
 
 ```
-mkdir -p esportato/web
-godot --headless --export-release Web esportato/web/index.html
-python3 -m http.server -d esportato/web
+godot --headless --fixed-fps 60 --script res://tests/test_game.gd
 ```
 
-Poi apri http://localhost:8000. Su GitHub, a ogni modifica di `main`, la CI prova il gioco, lo esporta e lo pubblica su GitHub Pages.
+## Web build
+
+```
+mkdir -p build/web
+godot --headless --export-release Web build/web/index.html
+python3 -m http.server -d build/web
+```
+
+Then open http://localhost:8000. On every push to `main`, CI tests the game, exports it and publishes it to GitHub Pages.
