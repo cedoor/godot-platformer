@@ -1,0 +1,83 @@
+name: Web
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GODOT: "4.8"
+
+jobs:
+  esporta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/cache@v6
+        id: godot
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT }}-web-nothreads
+
+      # I modelli di esportazione pesano 1,3 GB: si tiene solo quello per il web.
+      - name: Scarica Godot
+        if: steps.godot.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/${GODOT}-stable"
+          programma="Godot_v${GODOT}-stable_linux.x86_64"
+          modelli="Godot_v${GODOT}-stable_export_templates.tpz"
+          curl -fsSL --retry 3 --remote-name-all "$base/$programma.zip" "$base/$modelli" "$base/SHA512-SUMS.txt"
+          grep -F -e "  $programma.zip" -e "  $modelli" SHA512-SUMS.txt > da-controllare.txt
+          test "$(wc -l < da-controllare.txt)" -eq 2
+          sha512sum --check da-controllare.txt
+          mkdir -p ~/godot
+          unzip -q "$programma.zip"
+          mv "$programma" ~/godot/godot
+          cartella="$HOME/.local/share/godot/export_templates/${GODOT}.stable"
+          mkdir -p "$cartella"
+          unzip -qj "$modelli" templates/version.txt templates/web_nothreads_release.zip templates/web_nothreads_debug.zip -d "$cartella"
+
+      - name: Importa
+        run: ~/godot/godot --headless --import
+
+      - name: Prova
+        run: ~/godot/godot --headless --fixed-fps 60 --script res://prove/prova_gioco.gd
+
+      - name: Esporta per il web
+        run: |
+          mkdir -p esportato/web
+          ~/godot/godot --headless --export-release Web esportato/web/index.html
+          test -s esportato/web/index.wasm
+          test -s esportato/web/index.pck
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: esportato/web
+
+  pubblica:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: esporta
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pagina.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: pagina
